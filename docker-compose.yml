@@ -1,0 +1,94 @@
+services:
+  orders:
+    build:
+      context: .
+      args:
+        SERVICE: OrderGrid.Orders.Service
+    ports:
+      - "5101:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health/live || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  inventory:
+    build:
+      context: .
+      args:
+        SERVICE: OrderGrid.Inventory.Service
+    ports:
+      - "5102:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health/live || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  payments:
+    build:
+      context: .
+      args:
+        SERVICE: OrderGrid.Payments.Service
+    ports:
+      - "5103:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health/live || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  notifications:
+    build:
+      context: .
+      args:
+        SERVICE: OrderGrid.Notifications.Worker
+    ports:
+      - "5104:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health/live || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  gateway:
+    build:
+      context: .
+      args:
+        SERVICE: OrderGrid.Gateway
+    ports:
+      - "5000:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Downstream__OrdersUrl: http://orders:8080
+      Downstream__InventoryUrl: http://inventory:8080
+      Downstream__PaymentsUrl: http://payments:8080
+      Downstream__NotificationsUrl: http://notifications:8080
+    depends_on:
+      - orders
+      - inventory
+      - payments
+      - notifications
+
+  postgres:
+    image: postgres:17-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_DB: ordergrid
+      POSTGRES_USER: ordergrid
+      POSTGRES_PASSWORD: ordergrid_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - ordergrid_pgdata:/var/lib/postgresql/data
+
+volumes:
+  ordergrid_pgdata:

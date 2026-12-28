@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BetterErrors" Version="2.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="xunit.core" Version="2.9.2" />
+    <PackageReference Include="xunit.assert" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.3" PrivateAssets="all" />
+    <ProjectReference Include="..\..\src\OrderGrid.Contracts\OrderGrid.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\OrderGrid.BuildingBlocks\OrderGrid.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\src\OrderGrid.Orders.Service\OrderGrid.Orders.Service.csproj" />
+    <ProjectReference Include="..\..\src\OrderGrid.Inventory.Service\OrderGrid.Inventory.Service.csproj" />
+    <ProjectReference Include="..\..\src\OrderGrid.Payments.Service\OrderGrid.Payments.Service.csproj" />
+    <ProjectReference Include="..\..\src\OrderGrid.Notifications.Worker\OrderGrid.Notifications.Worker.csproj" />
+  </ItemGroup>
+</Project>
