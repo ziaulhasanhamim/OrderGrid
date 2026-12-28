@@ -1,0 +1,26 @@
+# Build artifacts
+bin/
+obj/
+out/
+artifacts/
+*.binlog
+*.user
+*.suo
+*.cache
+TestResults/
+coverage/
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo
+Thumbs.db
+
+# Secrets / local env
+.env
+*.local.json
+appsettings.Development.json
+!appsettings.json
