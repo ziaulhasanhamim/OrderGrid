@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="BetterErrors" Version="2.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+    <ProjectReference Include="..\OrderGrid.Contracts\OrderGrid.Contracts.csproj" />
+    <ProjectReference Include="..\OrderGrid.BuildingBlocks\OrderGrid.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\OrderGrid.Orders.Service\OrderGrid.Orders.Service.csproj" />
+    <ProjectReference Include="..\OrderGrid.Inventory.Service\OrderGrid.Inventory.Service.csproj" />
+    <ProjectReference Include="..\OrderGrid.Payments.Service\OrderGrid.Payments.Service.csproj" />
+    <ProjectReference Include="..\OrderGrid.Notifications.Worker\OrderGrid.Notifications.Worker.csproj" />
+  </ItemGroup>
+</Project>
