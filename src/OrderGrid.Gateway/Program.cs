@@ -10,7 +10,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddTransient<CorrelationIdDelegatingHandler>();
-builder.Services.AddSingleton<NonBlockingEventStreamHub>();
 
 var ordersUrl = builder.Configuration["Downstream:OrdersUrl"] ?? "http://localhost:5101";
 var inventoryUrl = builder.Configuration["Downstream:InventoryUrl"] ?? "http://localhost:5102";
@@ -98,8 +97,6 @@ app.MapGet("/api/v1/system/overview", async (IHttpClientFactory factory, IHostEn
 .WithTags("System")
 .RequireRateLimiting("edge");
 
-app.MapEventStreamEndpoints();
-
 // Forward API routes to downstream microservices with BetterErrors ProblemDetails fallback.
 MapProxy(app, "/api/v1/orders", "orders");
 MapProxy(app, "/api/v1/orders/{**rest}", "orders");
@@ -157,10 +154,10 @@ static void MapProxy(WebApplication app, string pattern, string clientName)
                 ErrorCodes.Gateway.DownstreamTimeout);
             return fault.ToProblemResult(context);
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException)
         {
             var fault = new UnavailableError(
-                $"Downstream service '{clientName}' is unavailable: {ex.Message}",
+                $"Downstream service '{clientName}' is currently unavailable.",
                 ErrorCodes.Gateway.DownstreamUnavailable);
             return fault.ToProblemResult(context);
         }

@@ -120,23 +120,17 @@ public sealed class ElasticsearchOrderSearchIndex : IOrderSearchIndex
 
             if (bulkResponse.Errors)
             {
-                var firstFailure = bulkResponse.Items?
-                    .FirstOrDefault(i => i.Index?.Error is not null)?.Index;
-                var detail = firstFailure?.Error is not null
-                    ? $"{firstFailure.Error.Type}: {firstFailure.Error.Reason}"
-                    : "One or more documents failed during _bulk indexing.";
-
                 return new DependencyError(
-                    $"Elasticsearch bulk indexing reported errors: {detail}",
+                    "Elasticsearch bulk indexing reported document errors.",
                     ErrorCodes.Search.IndexFailed);
             }
 
             return documents.Count;
         }
-        catch (JsonException ex)
+        catch (JsonException)
         {
             return new DependencyError(
-                $"Failed to parse Elasticsearch _bulk response: {ex.Message}",
+                "Failed to parse Elasticsearch _bulk response.",
                 ErrorCodes.Search.IndexFailed);
         }
         catch (Exception ex) when (MapTransportException(ex, "bulk index", cancellationToken) is { } fault)
@@ -195,10 +189,10 @@ public sealed class ElasticsearchOrderSearchIndex : IOrderSearchIndex
                 esResponse.Took,
                 ProviderName);
         }
-        catch (JsonException ex)
+        catch (JsonException)
         {
             return new DependencyError(
-                $"Failed to parse Elasticsearch _search response: {ex.Message}",
+                "Failed to parse Elasticsearch _search response.",
                 ErrorCodes.Search.DependencyFailed);
         }
         catch (Exception ex) when (MapTransportException(ex, "search", cancellationToken) is { } fault)
@@ -332,7 +326,7 @@ public sealed class ElasticsearchOrderSearchIndex : IOrderSearchIndex
         {
             writer.WriteStartObject();
 
-            writer.WriteNumber("from", (query.Page - 1) * query.PageSize);
+            writer.WriteNumber("from", (long)(query.Page - 1) * query.PageSize);
             writer.WriteNumber("size", query.PageSize);
             writer.WriteBoolean("track_total_hits", true);
 
@@ -526,8 +520,8 @@ public sealed class ElasticsearchOrderSearchIndex : IOrderSearchIndex
 
     private static Fault MapHttpError(HttpStatusCode statusCode, string body, string operation, ErrorCode code)
     {
-        var snippet = body.Length > 300 ? body[..300] : body;
-        var message = $"Elasticsearch {operation} failed with HTTP {(int)statusCode}: {snippet}";
+        _ = body;
+        var message = $"Elasticsearch {operation} failed with HTTP {(int)statusCode}.";
 
         return statusCode switch
         {
@@ -544,8 +538,8 @@ public sealed class ElasticsearchOrderSearchIndex : IOrderSearchIndex
         {
             OperationCanceledException when !callerToken.IsCancellationRequested
                 => new TimeoutError($"Elasticsearch {operation} timed out.", ErrorCodes.Search.Timeout),
-            HttpRequestException httpEx
-                => new UnavailableError($"Elasticsearch is unreachable during {operation}: {httpEx.Message}", ErrorCodes.Search.Unavailable),
+            HttpRequestException
+                => new UnavailableError($"Elasticsearch is unreachable during {operation}.", ErrorCodes.Search.Unavailable),
             _ => null
         };
 }

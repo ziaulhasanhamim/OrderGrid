@@ -58,6 +58,10 @@ public static class OrderSearchValidation
         {
             errors.Add(new FieldError("pageSize", "PageSize must be between 1 and 100.", ErrorCodes.Search.InvalidQuery));
         }
+        else if (query.Page >= 1 && ((long)(query.Page - 1) * query.PageSize) + query.PageSize > 10_000)
+        {
+            errors.Add(new FieldError("page", "Result window (page * pageSize) cannot exceed 10,000.", ErrorCodes.Search.InvalidQuery));
+        }
 
         if (query.MinTotal.HasValue && query.MinTotal.Value < 0)
         {

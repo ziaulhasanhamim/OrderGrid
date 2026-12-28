@@ -196,7 +196,12 @@ public sealed class ElasticsearchOrderSearchIndexTests
         Assert.True(result.IsFailure);
         Assert.IsType<DependencyError>(result.Error);
         Assert.Equal(ErrorCodes.Search.IndexFailed, result.Error.Code);
-        Assert.Contains("mapper_parsing_exception", result.Error.Message, StringComparison.Ordinal);
+        Assert.Equal("Elasticsearch bulk indexing reported document errors.", result.Error.Message);
+        Assert.DoesNotContain("mapper_parsing_exception", result.Error.Message, StringComparison.Ordinal);
+
+        var overflow = OrderSearchValidation.Validate(new OrderSearchQuery(Page: 200_000_000, PageSize: 100));
+        Assert.True(overflow.IsFailure);
+        Assert.IsType<ValidationError>(overflow.Error);
     }
 
     [Fact]
