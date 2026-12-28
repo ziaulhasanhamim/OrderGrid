@@ -12,7 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddOrderGridBuildingBlocks();
-builder.Services.AddOrdersService();
+builder.Services.AddOrdersService(builder.Configuration);
 builder.Services.AddInventoryService();
 builder.Services.AddPaymentsService();
 builder.Services.AddNotificationsWorker();
@@ -77,5 +77,11 @@ app.MapOrdersEndpoints();
 app.MapInventoryEndpoints();
 app.MapPaymentsEndpoints();
 app.MapNotificationsEndpoints();
+app.MapEventStreamEndpoints();
 
 app.Run();
+
+namespace OrderGrid.Host
+{
+    public sealed class HostEntryPoint;
+}

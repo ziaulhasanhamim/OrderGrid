@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OrderGrid.BuildingBlocks;
 using OrderGrid.Contracts;
+using OrderGrid.Orders.Service.Search;
 
 namespace OrderGrid.Orders.Service;
 
@@ -73,7 +74,8 @@ public sealed class OrdersAppService(
     IOrderRepository repository,
     IOutboxStore outboxStore,
     TimeProvider timeProvider,
-    ILogger<OrdersAppService> logger)
+    ILogger<OrdersAppService> logger,
+    IOrderSearchIndexer? searchQueue = null)
 {
     private readonly Lock _mutationGate = new();
 
@@ -104,11 +106,14 @@ public sealed class OrdersAppService(
                 order.PaymentFaultMode));
         }
 
+        var response = order.ToResponse();
+        EnqueueSearchProjection(response);
+
         OrderGridDiagnostics.OrdersPlaced.Add(1);
         logger.LogInformation("Order {OrderId} created for customer {CustomerId} ({Total} {Currency})",
             order.Id, order.CustomerId, order.TotalAmount, order.Currency);
 
-        return order.ToResponse();
+        return response;
     }
 
     public Result<OrderResponse> GetOrder(Guid id)
@@ -144,8 +149,10 @@ public sealed class OrdersAppService(
                 order.FailureReason ?? request.Reason,
                 null));
 
+            var response = order.ToResponse();
+            EnqueueSearchProjection(response);
             OrderGridDiagnostics.OrdersCancelled.Add(1);
-            return order.ToResponse();
+            return response;
         }
     }
 
@@ -165,7 +172,13 @@ public sealed class OrdersAppService(
                 return Task.FromResult(Result.Success);
             }
 
-            return Task.FromResult(order.MarkStockReserved(ev.ReservationId, timeProvider.GetUtcNow()));
+            var result = order.MarkStockReserved(ev.ReservationId, timeProvider.GetUtcNow());
+            if (result.IsSuccess)
+            {
+                EnqueueSearchProjection(order.ToResponse());
+            }
+
+            return Task.FromResult(result);
         }
     }
 
@@ -201,6 +214,7 @@ public sealed class OrdersAppService(
                 ev.Reason,
                 ev.ErrorCode));
 
+            EnqueueSearchProjection(order.ToResponse());
             OrderGridDiagnostics.OrdersCancelled.Add(1);
             return Task.FromResult(Result.Success);
         }
@@ -239,6 +253,7 @@ public sealed class OrdersAppService(
                 order.TotalAmount,
                 order.Currency));
 
+            EnqueueSearchProjection(order.ToResponse());
             OrderGridDiagnostics.OrdersConfirmed.Add(1);
             logger.LogInformation("Order {OrderId} confirmed (payment {PaymentId})", order.Id, ev.PaymentId);
             return Task.FromResult(Result.Success);
@@ -277,12 +292,16 @@ public sealed class OrdersAppService(
                 ev.Reason,
                 ev.ErrorCode));
 
+            EnqueueSearchProjection(order.ToResponse());
             OrderGridDiagnostics.OrdersCancelled.Add(1);
             logger.LogWarning("Order {OrderId} cancelled after payment failure [{Code}]: {Reason}",
                 order.Id, ev.ErrorCode, ev.Reason);
             return Task.FromResult(Result.Success);
         }
     }
+
+    private void EnqueueSearchProjection(OrderResponse response)
+        => searchQueue?.TryEnqueue(OrderSearchDocument.FromOrderResponse(response));
 }
 
 public sealed class OrdersSagaWorker(

@@ -4,7 +4,7 @@ using OrderGrid.Orders.Service;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
-builder.Services.AddOrdersService();
+builder.Services.AddOrdersService(builder.Configuration);
 
 var app = builder.Build();
 

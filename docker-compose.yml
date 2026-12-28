@@ -8,6 +8,10 @@ services:
       - "5101:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      # Enable Elasticsearch search indexing when running with `--profile search`:
+      # Search__Provider: Elasticsearch
+      # Search__Elasticsearch__Url: http://elasticsearch:9200
+      # Search__Elasticsearch__IndexName: ordergrid-orders
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8080/health/live || exit 1"]
       interval: 15s
@@ -90,5 +94,24 @@ services:
     volumes:
       - ordergrid_pgdata:/var/lib/postgresql/data
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.3
+    profiles: ["search"]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - ordergrid_esdata:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
 volumes:
   ordergrid_pgdata:
+  ordergrid_esdata:

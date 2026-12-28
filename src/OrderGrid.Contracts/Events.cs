@@ -15,7 +15,8 @@ public interface IIntegrationEvent
 public sealed record OrderItemDto(
     string Sku,
     int Quantity,
-    decimal UnitPrice);
+    decimal UnitPrice,
+    string? Name = null);
 
 public sealed record OrderPlaced(
     Guid EventId,

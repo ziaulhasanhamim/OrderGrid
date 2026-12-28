@@ -85,7 +85,11 @@ public sealed class OrderAggregate
 
         var now = timeProvider.GetUtcNow();
         var items = request.Items!
-            .Select(i => new OrderItemDto(i.Sku.Trim().ToUpperInvariant(), i.Quantity, i.UnitPrice))
+            .Select(i => new OrderItemDto(
+                i.Sku.Trim().ToUpperInvariant(),
+                i.Quantity,
+                i.UnitPrice,
+                string.IsNullOrWhiteSpace(i.Name) ? null : i.Name.Trim()))
             .ToArray();
 
         var aggregate = new OrderAggregate

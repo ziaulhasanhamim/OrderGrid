@@ -22,7 +22,7 @@ public sealed class SagaEndToEndTests : IAsyncDisposable
 
     public SagaEndToEndTests()
     {
-        var builder = Host.CreateApplicationBuilder();
+        var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
         builder.Services.AddOrderGridBuildingBlocks(
             outboxOptions: new OutboxOptions(BatchSize: 50, MaxAttempts: 3, PollInterval: TimeSpan.FromMilliseconds(10), BaseRetryDelay: TimeSpan.FromMilliseconds(10)),
             eventBusOptions: new EventBusOptions(DefaultMaxAttempts: 3, DefaultBaseRetryDelay: TimeSpan.FromMilliseconds(10)));

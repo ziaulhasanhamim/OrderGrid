@@ -64,4 +64,19 @@ public static class ErrorCodes
         public static readonly ErrorCode DeadLetterNotFound = ErrorCode.From("Messaging.DeadLetterNotFound");
         public static readonly ErrorCode PoisonMessage = ErrorCode.From("Messaging.PoisonMessage");
     }
+
+    public static class Search
+    {
+        public static readonly ErrorCode InvalidQuery = ErrorCode.From("Search.InvalidQuery");
+        public static readonly ErrorCode Unavailable = ErrorCode.From("Search.Unavailable");
+        public static readonly ErrorCode Timeout = ErrorCode.From("Search.Timeout");
+        public static readonly ErrorCode DependencyFailed = ErrorCode.From("Search.DependencyFailed");
+        public static readonly ErrorCode IndexFailed = ErrorCode.From("Search.IndexFailed");
+        public static readonly ErrorCode QueueFull = ErrorCode.From("Search.QueueFull");
+    }
+
+    public static class Streaming
+    {
+        public static readonly ErrorCode Saturated = ErrorCode.From("Streaming.Saturated");
+    }
 }

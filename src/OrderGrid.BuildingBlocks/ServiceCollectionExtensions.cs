@@ -16,6 +16,7 @@ public static class BuildingBlocksServiceCollectionExtensions
         services.TryAddSingleton<IOutboxStore, InMemoryOutboxStore>();
         services.TryAddSingleton(outboxOptions ?? new OutboxOptions());
         services.TryAddSingleton(eventBusOptions ?? new EventBusOptions());
+        services.TryAddSingleton<NonBlockingEventStreamHub>();
         services.TryAddSingleton<IEventBus, InMemoryEventBus>();
         services.TryAddTransient<CorrelationIdDelegatingHandler>();
         services.AddHostedService<OutboxDispatcherService>();

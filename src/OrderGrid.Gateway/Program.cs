@@ -10,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddTransient<CorrelationIdDelegatingHandler>();
+builder.Services.AddSingleton<NonBlockingEventStreamHub>();
 
 var ordersUrl = builder.Configuration["Downstream:OrdersUrl"] ?? "http://localhost:5101";
 var inventoryUrl = builder.Configuration["Downstream:InventoryUrl"] ?? "http://localhost:5102";
@@ -96,6 +97,8 @@ app.MapGet("/api/v1/system/overview", async (IHttpClientFactory factory, IHostEn
 })
 .WithTags("System")
 .RequireRateLimiting("edge");
+
+app.MapEventStreamEndpoints();
 
 // Forward API routes to downstream microservices with BetterErrors ProblemDetails fallback.
 MapProxy(app, "/api/v1/orders", "orders");

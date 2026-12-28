@@ -54,4 +54,25 @@ public static class OrderGridDiagnostics
 
     public static readonly Histogram<double> EventHandlingDurationMs =
         Meter.CreateHistogram<double>("ordergrid.eventbus.handling_duration_ms", "ms", "Time taken to handle an integration event.");
+
+    public static readonly Counter<long> SearchDocumentsIndexed =
+        Meter.CreateCounter<long>("ordergrid.search.documents_indexed", "documents", "Order documents indexed into search.");
+
+    public static readonly Counter<long> SearchDocumentsDropped =
+        Meter.CreateCounter<long>("ordergrid.search.documents_dropped", "documents", "Order documents dropped when search channel is full.");
+
+    public static readonly Counter<long> SearchBatchesFlushed =
+        Meter.CreateCounter<long>("ordergrid.search.batches_flushed", "batches", "Micro-batches flushed to the search index.");
+
+    public static readonly Counter<long> StreamEventsPublished =
+        Meter.CreateCounter<long>("ordergrid.stream.events_published", "events", "Events published to the live SSE stream hub.");
+
+    public static readonly Counter<long> StreamEventsDelivered =
+        Meter.CreateCounter<long>("ordergrid.stream.events_delivered", "events", "Events delivered to SSE subscribers.");
+
+    public static readonly Counter<long> StreamEventsDropped =
+        Meter.CreateCounter<long>("ordergrid.stream.events_dropped", "events", "Events dropped from slow SSE subscriber channels.");
+
+    public static readonly Counter<long> BulkheadRejected =
+        Meter.CreateCounter<long>("ordergrid.bulkhead.rejected", "requests", "Requests rejected immediately because bulkhead was saturated.");
 }

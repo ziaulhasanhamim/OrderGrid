@@ -139,6 +139,7 @@ public sealed class InMemoryEventBus : IEventBus, IAsyncDisposable
     private readonly ILogger<InMemoryEventBus> _logger;
     private readonly EventBusOptions _options;
     private readonly TimeProvider _timeProvider;
+    private readonly NonBlockingEventStreamHub? _eventStreamHub;
     private readonly Lock _subGate = new();
     private readonly Dictionary<string, List<Subscription>> _subscriptions = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _cts = new();
@@ -148,12 +149,14 @@ public sealed class InMemoryEventBus : IEventBus, IAsyncDisposable
         IDeadLetterQueue deadLetterQueue,
         ILogger<InMemoryEventBus> logger,
         EventBusOptions? options = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        NonBlockingEventStreamHub? eventStreamHub = null)
     {
         _dlq = deadLetterQueue;
         _logger = logger;
         _options = options ?? new EventBusOptions();
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _eventStreamHub = eventStreamHub;
 
         _channel = Channel.CreateBounded<Envelope>(new BoundedChannelOptions(_options.ChannelCapacity)
         {
@@ -237,6 +240,8 @@ public sealed class InMemoryEventBus : IEventBus, IAsyncDisposable
         {
             await foreach (var envelope in _channel.Reader.ReadAllAsync(cancellationToken))
             {
+                _eventStreamHub?.Publish(envelope.Event);
+
                 List<Subscription> snapshot;
                 lock (_subGate)
                 {

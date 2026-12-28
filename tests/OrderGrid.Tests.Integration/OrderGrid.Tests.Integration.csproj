@@ -17,5 +17,6 @@
     <ProjectReference Include="..\..\src\OrderGrid.Inventory.Service\OrderGrid.Inventory.Service.csproj" />
     <ProjectReference Include="..\..\src\OrderGrid.Payments.Service\OrderGrid.Payments.Service.csproj" />
     <ProjectReference Include="..\..\src\OrderGrid.Notifications.Worker\OrderGrid.Notifications.Worker.csproj" />
+    <ProjectReference Include="..\..\src\OrderGrid.Host\OrderGrid.Host.csproj" />
   </ItemGroup>
 </Project>

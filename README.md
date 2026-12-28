@@ -74,8 +74,8 @@ sequenceDiagram
 | `src/OrderGrid.Notifications.Worker` | Lifecycle event consumer with retry/backoff, poison-message simulation hooks, and `/api/v1/dlq` inspection + replay endpoints |
 | `src/OrderGrid.Gateway` | Edge API gateway / BFF with `IHttpClientFactory`, sliding-window rate limiting (`429 ProblemDetails`), request timeouts (`408 ProblemDetails`), correlation ID propagation, and aggregated `/health/ready` |
 | `src/OrderGrid.Host` | Single-process host wiring all four services over the shared in-memory `Channel` bus for zero-dependency local runs and demos |
-| `tests/OrderGrid.Tests.Unit` | 15 xUnit tests covering state machine transitions, concurrency conflicts, 32-way concurrent stock race, TTL expiry, `ProblemDetails` mapping, `OutboxDispatcher` dead-lettering, `IdempotencyStore`, and `CircuitBreaker` state transitions |
-| `tests/OrderGrid.Tests.Integration` | 9 xUnit tests running the full end-to-end saga pipeline (happy path, OOS rejection, payment compensation, transient retry, DLQ replay) plus real HTTP contract tests via `WebApplicationFactory<OrdersAppService>` |
+| `tests/OrderGrid.Tests.Unit` | 32 xUnit tests covering state machine transitions, concurrency conflicts, 32-way concurrent stock race, TTL expiry, `ProblemDetails` mapping, `OutboxDispatcher` dead-lettering, `IdempotencyStore`, `CircuitBreaker`, Elasticsearch NDJSON/fuzzy query & error mapping, Damerau-Levenshtein fuzzy search + micro-batch worker, `NonBlockingEventStreamHub` `DropOldest`, and `AsyncBulkhead` |
+| `tests/OrderGrid.Tests.Integration` | 11 xUnit tests running the full end-to-end saga pipeline (happy path, OOS rejection, payment compensation, transient retry, DLQ replay), HTTP contract tests via `WebApplicationFactory<OrdersAppService>`, and live fuzzy search + SSE event streaming against `OrderGrid.Host` |
 
 ## `BetterErrors` v2.0.0 Highlights
 
@@ -101,8 +101,8 @@ Build succeeded.
     0 Warning(s)
     0 Error(s)
 
-Passed!  - Failed:     0, Passed:    15, Skipped:     0, Total:    15, Duration: 55 ms - OrderGrid.Tests.Unit.dll (net11.0)
-Passed!  - Failed:     0, Passed:     9, Skipped:     0, Total:     9, Duration: 313 ms - OrderGrid.Tests.Integration.dll (net11.0)
+Passed!  - Failed:     0, Passed:    32, Skipped:     0, Total:    32, Duration: 189 ms - OrderGrid.Tests.Unit.dll (net11.0)
+Passed!  - Failed:     0, Passed:    11, Skipped:     0, Total:    11, Duration: 989 ms - OrderGrid.Tests.Integration.dll (net11.0)
 ```
 
 ## Running Locally
@@ -138,11 +138,40 @@ Inspect system overview, inventory, payments, notifications, or DLQ:
 docker compose up --build
 ```
 
-Include the optional PostgreSQL container profile when wiring persistent stores:
+Include the optional PostgreSQL or Elasticsearch container profiles as needed:
 
 ```bash
 docker compose --profile postgres up --build
+docker compose --profile search up --build
 ```
+
+## Search & Non-Blocking Events
+
+OrderGrid ships with **typo-tolerant fuzzy order search** and **non-blocking real-time SSE event streaming**, both built on `BetterErrors` v2.0.0 `Result<T>` values and bounded `System.Threading.Channels`:
+
+- **Non-blocking micro-batch indexing (`OrderSearchIndexWorker`):** Order lifecycle mutations enqueue `OrderSearchDocument` projections into a bounded `Channel` (`BoundedChannelFullMode.DropWrite`), coalescing duplicate versions and flushing in micro-batches (`BatchSize` or `FlushIntervalMs`) so `POST /api/v1/orders` never blocks on search indexing.
+- **Elasticsearch 8.x/9.x client (`ElasticsearchOrderSearchIndex`):** Zero-dependency, Native AOT-safe (`OrderSearchJsonContext`) `HttpClient` calling `PUT /{index}` (custom `edge_ngram` analyzer + `standard` search analyzer), `POST /_bulk` NDJSON, and `POST /{index}/_search` with `multi_match` (`fuzziness: "AUTO"`, `fuzzy_transpositions: true`, `prefix_length: 1`, `<mark>` highlights), `term`, and `range` filters. Failures map cleanly to `UnavailableError`, `TimeoutError`, and `DependencyError`.
+- **In-memory fuzzy fallback (`InMemoryOrderSearchIndex`):** Default zero-dependency provider using a tokenized inverted index with **Damerau-Levenshtein edit distance** (handles missing letters and adjacent transpositions such as `"chiken"` / `"chciken"` → `"chicken"`, `"lapotp"` → `"laptop"`, and prefix matches like `"wireles"` → `"wireless"`), field-weighted relevance scoring, and `<mark>` highlights.
+- **Live SSE fan-out (`NonBlockingEventStreamHub`):** Per-subscriber bounded channels with `BoundedChannelFullMode.DropOldest` so slow consumers drop old events rather than stalling order or payment producers. Tracks live `activeSubscribers`, `publishedCount`, `deliveredCount`, and `droppedCount`.
+- **Fast-fail concurrency bulkhead (`AsyncBulkhead`):** Guards `/api/v1/orders/search` with a non-blocking `SemaphoreSlim`, returning `RateLimitError` (HTTP `429`) immediately when saturated instead of building unbounded wait queues.
+
+### Example Queries
+
+```bash
+# Fuzzy search (matches typos like "chiken" -> "chicken", "lapotp" -> "laptop")
+curl -sS "http://localhost:5000/api/v1/orders/search?q=chiken&status=Confirmed&minTotal=10&page=1&pageSize=20"
+
+# Search indexing stats
+curl -sS "http://localhost:5000/api/v1/orders/search/stats"
+
+# Live Server-Sent Events stream (optional ?eventType=orders.confirmed.v1 filter)
+curl -N "http://localhost:5000/api/v1/events/stream"
+
+# Live SSE hub metrics
+curl -sS "http://localhost:5000/api/v1/events/metrics"
+```
+
+> **Configuration note:** Search defaults to `Search:Provider = "InMemory"` so local runs and tests work out of the box with zero external dependencies. To switch to Elasticsearch, start the `search` Compose profile (`docker compose --profile search up -d elasticsearch`) and set `Search__Provider=Elasticsearch`, `Search__Elasticsearch__Url=http://localhost:9200`, and optionally `Search__Elasticsearch__IndexName` / `Search__Elasticsearch__ApiKey`.
 
 ## Design Trade-offs & Production Notes
 
